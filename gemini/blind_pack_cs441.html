@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Social gesture annotation</title>
+<style>
+  :root { --ink: #1c1f24; --mute: #5c6470; --line: #d5d9df; --bg: #f6f7f9; --card: #fff; --acc: #1f5fbf; --ok: #1a7f4b; --warn: #b3541e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--ink); background: var(--bg); }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 10px 18px; background: var(--card); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 16px; margin: 0 8px 0 0; }
+  header .grow { flex: 1; }
+  main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); gap: 16px; padding: 16px 18px; max-width: 1500px; margin: 0 auto; }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+  video { width: 100%; background: #000; border-radius: 6px; display: block; }
+  button, input, select { font: inherit; }
+  button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 6px; padding: 6px 11px; cursor: pointer; }
+  button:hover { border-color: var(--acc); }
+  button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+  button.primary { background: var(--acc); border-color: var(--acc); color: #fff; }
+  button.danger { color: var(--warn); }
+  button:disabled { opacity: .45; cursor: default; }
+  input[type=text], input[type=number] { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+  input[type=number] { width: 78px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+  .lab { width: 92px; color: var(--mute); font-size: 13px; }
+  .hint { color: var(--mute); font-size: 13px; }
+  .time { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 64px; }
+  .g { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; margin: 6px 0; }
+  .g .txt { flex: 1; }
+  .state { font-size: 13px; font-weight: 600; }
+  .state.done { color: var(--ok); } .state.todo { color: var(--warn); }
+  details { margin-bottom: 12px; } summary { cursor: pointer; font-weight: 600; }
+  details p, details li { margin: 6px 0; }
+  .task { border-left: 3px solid var(--acc); padding-left: 10px; }
+  #bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; min-width: 160px; }
+  #bar i { display: block; height: 100%; background: var(--ok); width: 0; }
+  h2 { font-size: 15px; margin: 4px 0 8px; }
+  .err { color: var(--warn); font-size: 13px; min-height: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Social gesture annotation</h1>
+  <label>Your name <input type="text" id="name" placeholder="name / 姓名" size="14"></label>
+  <span id="pos"></span>
+  <div id="bar"><i></i></div>
+  <span id="count" class="hint"></span>
+  <span class="grow"></span>
+  <button id="prev">← Previous</button>
+  <button id="next">Next →</button>
+  <button id="export" class="primary">Download answers</button>
+</header>
+<div id="nostore" hidden style="background:#fdf1e7;color:#8a3f12;padding:8px 18px;border-bottom:1px solid var(--line)">This browser does not let the page save your answers automatically. Keep this tab open until you are done, then use "Download answers". / 此浏览器无法自动保存答案：标完之前不要关闭页面，标完后点 Download answers。建议改用 Chrome 打开。</div>
+<main>
+  <section class="card">
+    <video id="v" controls loop muted playsinline></video>
+    <div class="row">
+      <span class="lab">Clip time</span><span class="time" id="t">0.0 s</span>
+      <button id="back">− 0.2 s</button><button id="fwd">+ 0.2 s</button>
+      <button id="play">Play / pause</button>
+      <span class="hint">Speed</span>
+      <button class="rate" data-r="0.5">0.5×</button><button class="rate on" data-r="1">1×</button><button class="rate" data-r="2">2×</button>
+    </div>
+    <details open>
+      <summary>Task / 任务说明</summary>
+      <p class="task">Each person is marked with a colored box and an ID (P0, P1, P2, ...). The time within the clip is shown in the black strip under the picture. There is no sound.</p>
+      <p class="task">A social gesture is a gesture done for another person (or several people, or the camera viewer): pointing, showing, giving or reaching. List every social gesture in this clip: who makes it, which type it is, to whom it is directed (person IDs; "camera" for the camera viewer; "out of frame" for someone outside the picture; none if there is no particular receiver; if the receiver changes during the gesture, list all of them), and when it starts and ends.</p>
+      <ul class="hint">
+        <li>A clip may contain no social gesture at all. Then choose "No social gesture in this clip".</li>
+        <li>Watch each clip as often as you need. Please do not discuss the clips with others or look at any model output while annotating.</li>
+        <li>操作：选 Who / Type / To，用 “= now” 把当前播放时间填进 Start / End，点 Add。每个片段要么至少加一个手势，要么点 “No social gesture in this clip”，才算完成。答案会自动存在本机浏览器里，全部完成后点右上角 Download answers，把下载的文件发回来。</li>
+      </ul>
+    </details>
+  </section>
+  <section class="card">
+    <div class="row"><h2 id="clipname" style="flex:1"></h2><span id="state" class="state"></span></div>
+    <div id="list"></div>
+    <div class="row"><button id="none">No social gesture in this clip</button></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
+    <h2>Add a gesture</h2>
+    <div class="row"><span class="lab">Who</span><span id="who"></span></div>
+    <div class="row"><span class="lab">Type</span><span id="type"></span></div>
+    <div class="row"><span class="lab">To</span><span id="to"></span></div>
+    <div class="row hint" style="margin-left:98px">Select every receiver. Leave all unselected if there is no particular receiver.</div>
+    <div class="row"><span class="lab">Start (s)</span><input type="number" id="s" step="0.2" min="0"><button id="snow">= now</button>
+      <span class="lab" style="width:auto;margin-left:10px">End (s)</span><input type="number" id="e" step="0.2" min="0"><button id="enow">= now</button></div>
+    <div class="row"><span class="lab"></span><button id="add" class="primary">Add</button><span id="err" class="err"></span></div>
+  </section>
+</main>
+<script>
+const ITEMS = /*ITEMS*/[];
+const PACK = "cs441_blind_v0", KEY = "answers_" + PACK;
+const TYPES = ["pointing", "showing", "giving", "reaching"];
+const $ = id => document.getElementById(id);
+let STORE = true, S = null;                       // done: {id: [gestures]} ([] = no gesture)
+try { S = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { STORE = false; }
+S = S || {name: "", at: 0, done: {}};
+let cur = {who: null, type: null, to: new Set()};
+const v = $("v");
+const save = () => { if (STORE) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { STORE = false; } $("nostore").hidden = STORE; };
+const r1 = x => Math.round(x * 10) / 10;
+
+function chips(host, values, isOn, onClick) {
+  host.innerHTML = "";
+  for (const val of values) {
+    const b = document.createElement("button");
+    b.textContent = val;
+    if (isOn(val)) b.className = "on";
+    b.onclick = () => { onClick(val); form(); };
+    host.appendChild(b);
+  }
+}
+function form() {
+  const x = ITEMS[S.at];
+  chips($("who"), x.people, p => cur.who === p, p => { cur.who = p; cur.to.delete(p); });
+  chips($("type"), TYPES, t => cur.type === t, t => { cur.type = t; });
+  chips($("to"), x.people.filter(p => p !== cur.who).concat(["camera", "out of frame"]), p => cur.to.has(p),
+        p => { cur.to.has(p) ? cur.to.delete(p) : cur.to.add(p); });
+}
+function list() {
+  const x = ITEMS[S.at], gs = S.done[x.id], host = $("list");
+  host.innerHTML = "";
+  (gs || []).forEach((g, k) => {
+    const d = document.createElement("div");
+    d.className = "g";
+    const t = document.createElement("span");
+    t.className = "txt";
+    t.textContent = `${g.who} · ${g.gesture} → ${g.to.length ? g.to.join(", ") : "no particular receiver"} · ${g.start.toFixed(1)}–${g.end.toFixed(1)} s`;
+    const go = document.createElement("button");
+    go.textContent = "Show";
+    go.onclick = () => { v.currentTime = g.start; v.play(); };
+    const del = document.createElement("button");
+    del.textContent = "Delete";
+    del.className = "danger";
+    del.onclick = () => { gs.splice(k, 1); if (!gs.length) delete S.done[x.id]; save(); list(); };
+    d.append(t, go, del);
+    host.appendChild(d);
+  });
+  const st = $("state");
+  st.textContent = gs === undefined ? "not done" : gs.length ? `${gs.length} gesture${gs.length > 1 ? "s" : ""}` : "no social gesture";
+  st.className = "state " + (gs === undefined ? "todo" : "done");
+  $("none").className = gs !== undefined && !gs.length ? "on" : "";
+  $("none").disabled = !!(gs && gs.length);
+  const n = Object.keys(S.done).length;
+  $("count").textContent = `${n} of ${ITEMS.length} done`;
+  $("bar").firstElementChild.style.width = (100 * n / ITEMS.length) + "%";
+}
+function show(k) {
+  S.at = Math.max(0, Math.min(ITEMS.length - 1, k));
+  save();
+  const x = ITEMS[S.at];
+  cur = {who: null, type: null, to: new Set()};
+  $("s").value = $("e").value = "";
+  $("err").textContent = "";
+  $("pos").textContent = `Clip ${S.at + 1} / ${ITEMS.length}`;
+  $("clipname").textContent = `${x.id} · ${x.duration.toFixed(1)} s · people: ${x.people.join(", ")}`;
+  $("prev").disabled = S.at === 0;
+  $("next").disabled = S.at === ITEMS.length - 1;
+  v.src = "clips/" + x.clip;
+  v.playbackRate = +document.querySelector(".rate.on").dataset.r;
+  v.play().catch(() => {});
+  form();
+  list();
+}
+$("add").onclick = () => {
+  const x = ITEMS[S.at], s = parseFloat($("s").value), e = parseFloat($("e").value);
+  const bad = !cur.who ? "Choose who makes the gesture." : !cur.type ? "Choose the type." : isNaN(s) || isNaN(e) ? "Set start and end."
+    : e <= s ? "End must be after start." : s < 0 || e > x.duration + 0.3 ? "Times must be inside the clip." : "";
+  $("err").textContent = bad;
+  if (bad) return;
+  (S.done[x.id] = S.done[x.id] || []).push({who: cur.who, gesture: cur.type, to: [...cur.to], start: r1(s), end: r1(e)});
+  S.done[x.id].sort((a, b) => a.start - b.start);
+  save();
+  cur = {who: null, type: null, to: new Set()};
+  $("s").value = $("e").value = "";
+  form();
+  list();
+};
+$("none").onclick = () => { const x = ITEMS[S.at]; if (S.done[x.id] === undefined) S.done[x.id] = []; else if (!S.done[x.id].length) delete S.done[x.id]; save(); list(); };
+$("prev").onclick = () => show(S.at - 1);
+$("next").onclick = () => show(S.at + 1);
+$("snow").onclick = () => { $("s").value = r1(v.currentTime).toFixed(1); };
+$("enow").onclick = () => { $("e").value = r1(v.currentTime).toFixed(1); };
+$("back").onclick = () => { v.pause(); v.currentTime = Math.max(0, v.currentTime - 0.2); };
+$("fwd").onclick = () => { v.pause(); v.currentTime = Math.min(v.duration || 1e9, v.currentTime + 0.2); };
+$("play").onclick = () => { v.paused ? v.play() : v.pause(); };
+document.querySelectorAll(".rate").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".rate").forEach(o => o.classList.remove("on"));
+  b.classList.add("on");
+  v.playbackRate = +b.dataset.r;
+});
+v.ontimeupdate = v.onseeked = () => { $("t").textContent = v.currentTime.toFixed(1) + " s"; };
+$("name").value = S.name;
+$("name").oninput = () => { S.name = $("name").value.trim(); save(); };
+$("export").onclick = () => {
+  const n = Object.keys(S.done).length;
+  if (!S.name) { alert("Please enter your name first."); $("name").focus(); return; }
+  if (n < ITEMS.length && !confirm(`${ITEMS.length - n} clips are not done yet. Download anyway?`)) return;
+  const blob = new Blob([JSON.stringify({pack: PACK, annotator: S.name, saved: new Date().toISOString(), clips: ITEMS.length, done: S.done}, null, 1)], {type: "application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `blind_${PACK}_${S.name.replace(/[^\w一-鿿-]+/g, "_")}.json`;
+  a.click();
+};
+show(S.at || 0);
+</script>
+</body>
+</html>
