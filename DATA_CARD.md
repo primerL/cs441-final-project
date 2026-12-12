@@ -1,7 +1,7 @@
 # Data card: course-project data (CS 441, Fall 2026)
 
 The videos and labels are unpublished research data and are not released with this repository. This card
-describes them. [FILL: how course staff can get access if they ask, e.g. a contact address.]
+describes them. Course staff who need to look at the data can ask the group members named in the report.
 
 ## What the data is
 
@@ -12,7 +12,7 @@ viewer, someone out of frame, or no particular recipient) - start and end in sec
 ## Sources and collection
 
 - **Our collection (evaluation and part of training).** 213 video segments from 92 YouTube videos of everyday
-  multi-person scenes [FILL: kinds of scenes], collected by us for this work. They are not part of any existing
+  multi-person scenes (board and card games, classrooms and tutoring, play-therapy sessions, meals, and a few cooking, service-counter, in-car and podcast videos), collected by us for this work. They are not part of any existing
   machine-learning dataset.
 - **External (training only).** The published SocialGesture dataset (372 videos, 96% of gestures are pointing).
   It is never used for the final evaluation.
